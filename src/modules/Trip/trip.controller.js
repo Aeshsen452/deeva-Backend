@@ -376,7 +376,7 @@ const bulkTrip = Err(async (req, res) => {
     for (let i = 0; i < filteringData.length; i++) {
 
 
-        const { date, dispatchTime, inTime, givenHour, givenMinutes, touchingPoint, unloadTime, loadTime, loadhour, loadminute, refundedamount, route } = filteringData[i];
+        let { date, dispatchTime, inTime, givenHour, givenMinutes, touchingPoint, unloadTime, loadTime, loadhour, loadminute, refundedamount, route } = filteringData[i];
 
 
         if (!checkDateTimeFormat(dispatchTime)) continue
@@ -415,8 +415,6 @@ const bulkTrip = Err(async (req, res) => {
         }
 
 
-
-
         const BulkObj = {
             ...filteringData[i],
             date: excelDateToHTMLDate(date) ? excelDateToHTMLDate(date) : convertHtmlDate(date)
@@ -428,7 +426,7 @@ const bulkTrip = Err(async (req, res) => {
 
 
 
-        const Time_StatusData = Timefn(dispatchTime, inTime, givenHour, givenMinutes);
+        const Time_StatusData = Timefn(dispatchTime, inTime, BulkObj.givenHour, BulkObj.givenMinutes);
 
         const fetchingRoutes = GetAllRoutes.find((r) => r.route === route);
 
