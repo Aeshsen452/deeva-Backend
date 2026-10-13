@@ -5,110 +5,12 @@ const xlsx = require("xlsx");
 const path = require("path");
 const fs = require("fs");
 const ExcelJS = require("exceljs")
+const { checkingDate, calculatingTimeTaken, CheckStatus, calculatingTimeDifference, Timefn, addTimeToTime } = require("../../utils/TripTimeCal.js");
 
 
 // Helper Functions 
 
 // checking that dates are correct or not 
-
-const checkingDate = (t1, t2) => {
-
-    if (!t1 || !t2) return false;
-
-    const date1 = new Date(t1);
-    const date2 = new Date(t2);
-
-    if (isNaN(date1.getTime()) || isNaN(date2.getTime())) {
-        return false;
-    }
-
-    if (date1 > date2) return false;
-
-    return true
-}
-
-// Step 1 
-const calculatingTimeTaken = (d1, d2) => {
-
-    if (!d1 || !d2) return null;
-    const date1 = new Date(d1);
-    const date2 = new Date(d2);
-    const difference = date2 - date1;
-    const hours = Math.floor(difference / (1000 * 60 * 60));
-    const Minutes = (difference % (60 * 60 * 1000)) / 60;
-    return {
-        hours,
-        Minutes: Minutes / 1000
-    }
-
-}
-
-// step 2
-
-const CheckStatus = (d1, d2) => {
-
-    if (!d1 || !d2) return;
-
-    const { hours, Minutes } = d1;
-    const { hours: hours2, Minutes: Minutes2 } = d2;
-
-    const First = Number(hours) * 60 + Number(Minutes);
-    const Second = Number(hours2) * 60 + Number(Minutes2);
-
-    const diff = Second - First;
-
-    let status = "";
-
-    if (diff === 0) {
-        status = "OnTime"
-    } else if (diff > 0) {
-        status = "Early"
-    } else {
-        status = "Late"
-    }
-
-    return status
-
-}
-
-// step 3
-const calculatingTimeDifference = (d1, d2, status) => {
-    if (!d1 || !d2) return;
-    const { hours, Minutes } = d1;
-    const { hours: hours2, Minutes: Minutes2 } = d2;
-
-    const First = Number(hours) * 60 + Number(Minutes);
-    const Second = Number(hours2) * 60 + Number(Minutes2);
-
-    const diff = status == "Early" ? (Second - First) : (First - Second);
-
-
-
-    const hour = Math.floor(diff / 60)
-    const minutes = (diff % 60);
-
-    return {
-        hour,
-        minutes
-    }
-}
-
-// step 4  // this function will return total time taken , status , time differnce 
-
-const Timefn = (T1, T2, Hour, Minute) => {
-
-    const TimeTaken = calculatingTimeTaken(T1, T2);
-    const obj = { hours: Hour, Minutes: Minute }
-    const Status = CheckStatus(TimeTaken, obj);
-    const TimeDifference = calculatingTimeDifference(TimeTaken, obj, Status);
-
-
-    return {
-        TimeTaken, Status, TimeDifference
-    }
-
-
-}
 
 
 const Penaltly = (time, charge) => {
@@ -159,15 +61,6 @@ const CreatingPayload = (route, object, refundedamount) => {
 
     return payroll
 
-}
-
-
-const checkExcelFormate = (arr2) => {
-
-    const arr1 = ['date', 'rps', 'driverName', 'vehicleNumber', 'route', 'dispatchTime', 'inTime', 'givenHour', 'givenMinutes', 'touchingPoint', 'unloadTime', 'loadTime', 'loadhour', 'loadminute', 'refundedamount'];
-
-    if (JSON.stringify(arr1) !== JSON.stringify(arr2)) return false;
-    return true
 }
 
 
@@ -282,6 +175,27 @@ const addTrip = Err(async (req, res) => {
 
     // calculating TimeDifference in hours and minute
 
+
+    if (touchingPoint) {
+
+        const { Status: TouchingPointStatus, TimeDifference: TouchingPointTimeDifference } = Timefn(unloadTime, loadTime, loadhour, loadminute);
+
+        if (TouchingPointStatus === "Late") {
+            const { formattedHour, formattedMinute } = addTimeToTime(
+                givenHour,
+                givenMinutes,
+                TouchingPointTimeDifference.hour,  //hoursToAdd
+                TouchingPointTimeDifference.minutes  //minutesToAdd
+            )
+
+            req.body.givenHour = formattedHour;
+            req.body.givenMinutes = formattedMinute;
+
+
+        }
+
+    }
+
     const BulkObj = { ...req.body }
 
     const Time_StatusData = Timefn(dispatchTime, inTime, givenHour, givenMinutes);
@@ -383,10 +297,25 @@ const updateData = Err(async (req, res) => {
 
     if (!_id) return res.status(400).json({ message: "bad request" });
 
-    const verifyDate = checkingDate(dispatchTime, inTime);
+    if (touchingPoint) {
 
-    if (!verifyDate) return res.status(400).json({ message: "Invalid dispatchTime or inTime Date" });
+        const { Status: TouchingPointStatus, TimeDifference: TouchingPointTimeDifference } = Timefn(unloadTime, loadTime, loadhour, loadminute);
 
+        if (TouchingPointStatus === "Late") {
+            const { formattedHour, formattedMinute } = addTimeToTime(
+                givenHour,
+                givenMinutes,
+                TouchingPointTimeDifference.hour,  //hoursToAdd
+                TouchingPointTimeDifference.minutes  //minutesToAdd
+            )
+
+            req.body.givenHour = formattedHour;
+            req.body.givenMinutes = formattedMinute;
+
+
+        }
+
+    }
 
     const Time_StatusData = Timefn(dispatchTime, inTime, givenHour, givenMinutes);
 
@@ -464,10 +393,40 @@ const bulkTrip = Err(async (req, res) => {
 
         if (!verifyDate) continue;
 
+
+
+        if (touchingPoint) {
+
+            const { Status: TouchingPointStatus, TimeDifference: TouchingPointTimeDifference } = Timefn(unloadTime, loadTime, loadhour, loadminute);
+
+            if (TouchingPointStatus === "Late") {
+                const { formattedHour, formattedMinute } = addTimeToTime(
+                    givenHour,
+                    givenMinutes,
+                    TouchingPointTimeDifference.hour,  //hoursToAdd
+                    TouchingPointTimeDifference.minutes  //minutesToAdd
+                )
+
+                filteringData[i].givenHour = formattedHour;
+                filteringData[i].givenMinutes = formattedMinute;
+
+            }
+
+        }
+
+
+
+
         const BulkObj = {
             ...filteringData[i],
             date: excelDateToHTMLDate(date) ? excelDateToHTMLDate(date) : convertHtmlDate(date)
         }
+
+
+
+
+
+
 
         const Time_StatusData = Timefn(dispatchTime, inTime, givenHour, givenMinutes);
 
