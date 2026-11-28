@@ -14,6 +14,7 @@ const endPoint = require("./src/routes/EndPoints.js");
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use("/api", endPoint);
+app.use(cors());
 
 const startServer = async () => {
   await DbConnection();
