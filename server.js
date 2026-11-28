@@ -13,14 +13,15 @@ const endPoint = require("./src/routes/EndPoints.js");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use("/api", endPoint);
-
 app.use(
   cors({
     origin: "https://dewas-truck.vercel.app",
     credentials: true,
   })
 );
+app.use("/api", endPoint);
+
+
 
 const startServer = async () => {
   await DbConnection();
