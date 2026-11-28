@@ -144,6 +144,16 @@ const checkDateTimeFormat = (date) => {
 
 // -------------------------------------------------------------
 
+
+
+
+
+
+
+
+
+
+
 const addTrip = Err(async (req, res) => {
 
 
@@ -166,19 +176,20 @@ const addTrip = Err(async (req, res) => {
     } = req.body;
 
 
-    if (!date || !rps || !driverName || !vehicleNumber || !route || !dispatchTime || !inTime || !givenHour || !givenMinutes) return res.status(400).json({ message: "All fields are mandatory" })
+    if (!date || !rps || !driverName || !vehicleNumber || !route || !dispatchTime || !givenHour || !givenMinutes) return res.status(400).json({ message: "All fields are mandatory" })
 
 
-    const verifyDate = checkingDate(dispatchTime, inTime);
+    // const verifyDate = checkingDate(dispatchTime, inTime);
 
-    if (!verifyDate) return res.status(400).json({ message: "Invalid dispatchTime or inTime Date" });
+    // if (!verifyDate) return res.status(400).json({ message: "Invalid dispatchTime or inTime Date" });
 
     // calculating TimeDifference in hours and minute
 
 
-    if (touchingPoint) {
+    if (touchingPoint && unloadTime && loadTime) {
 
-        const { Status: TouchingPointStatus, TimeDifference: TouchingPointTimeDifference } = Timefn(unloadTime, loadTime, loadhour, loadminute);
+        const { Status: TouchingPointStatus, TimeDifference: TouchingPointTimeDifference } =
+            Timefn(unloadTime, loadTime, loadhour, loadminute);
 
         if (TouchingPointStatus === "Late") {
             const { formattedHour, formattedMinute } = addTimeToTime(
@@ -198,15 +209,22 @@ const addTrip = Err(async (req, res) => {
 
     const BulkObj = { ...req.body }
 
-    const Time_StatusData = Timefn(dispatchTime, inTime, givenHour, givenMinutes);
+
     const RouteData = await routemodel.findOne({ route }, { incentive: true, salary: true, latecharge: true, diesel: true })
-    const payroll = CreatingPayload(RouteData, Time_StatusData, refundedamount);
-
     BulkObj.DieselUsed = RouteData.diesel
-    BulkObj.payroll = payroll
 
 
-    if (touchingPoint) {
+
+    if (inTime) {
+        const Time_StatusData = Timefn(dispatchTime, inTime, givenHour, givenMinutes);
+        const payroll = CreatingPayload(RouteData, Time_StatusData, refundedamount);
+        BulkObj.payroll = payroll
+        BulkObj.closingStatus = "complete"
+    }
+
+
+
+    if (touchingPoint && unloadTime && loadTime) {
 
         const verifyTouchingDates = checkingDate(unloadTime, loadTime);
 
@@ -226,6 +244,38 @@ const addTrip = Err(async (req, res) => {
     res.status(200).json({ message: "Trip added successfully" })
 
 })
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 const getTrip = Err(async (req, res) => {
@@ -297,7 +347,7 @@ const updateData = Err(async (req, res) => {
 
     if (!_id) return res.status(400).json({ message: "bad request" });
 
-    if (touchingPoint) {
+    if (touchingPoint && unloadTime && loadTime) {
 
         const { Status: TouchingPointStatus, TimeDifference: TouchingPointTimeDifference } = Timefn(unloadTime, loadTime, loadhour, loadminute);
 
@@ -317,17 +367,24 @@ const updateData = Err(async (req, res) => {
 
     }
 
-    const Time_StatusData = Timefn(dispatchTime, inTime, givenHour, givenMinutes);
+
 
     const RouteData = await routemodel.findOne({ route }, { incentive: true, salary: true, latecharge: true, diesel: true })
 
-    const payroll = CreatingPayload(RouteData, Time_StatusData, refundedamount);
+
 
     const BulkObj = { ...req.body };
 
-    BulkObj.payroll = payroll
+    if (inTime) {
+        const Time_StatusData = Timefn(dispatchTime, inTime, givenHour, givenMinutes);
+        const payroll = CreatingPayload(RouteData, Time_StatusData, refundedamount);
+        BulkObj.payroll = payroll
+        BulkObj.closingStatus = "complete"
+    }
 
-    if (touchingPoint) {
+
+
+    if (touchingPoint && unloadTime && loadTime) {
         const verifyTouchingDates = checkingDate(unloadTime, loadTime);
 
         if (!verifyTouchingDates) return res.status(400).json({ message: "invalid Touching points unloadTime or loadTime dates" })

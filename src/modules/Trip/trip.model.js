@@ -38,7 +38,6 @@ const tripSchema = new Schema({
     },
     inTime: {
         type: String,
-        required: [true, "in time is required"]
     },
     givenHour: {
         type: String,
@@ -99,40 +98,44 @@ const tripSchema = new Schema({
         tripStatus: {
             type: String,
             enum: ["Early", "OnTime", "Late"],
-            required: [true, "trip status is required"]
+            default: "Late"
         },
         tripTimeTaken: {
             type: String,
-            required: [true, "Time taken is required"],
+            default: "0h : 0m"
 
         },
         tripTimeDifference: {
             type: String,
-            required: true,
+            default: "0h : 0m"
         },
-
 
         tripSalary: {
             type: Number,
-            required: true
+            default: 0
         },
         TotalSalary: {
             type: Number,
-            required: true
+            default: 0
         },
         TripLateCharge: {
             type: Number,
-            required: true
+            default: 0
         },
         TripIncentiveAmount: {
             type: Number,
-            required: true
+            default: 0
         }
     },
     DieselUsed: {
         type: String,
         required: true,
         default: "0"
+    },
+    closingStatus: {
+        type: String,
+        enum: ["complete", "incomplete"],
+        default: "incomplete"
     }
 
 })
