@@ -256,14 +256,6 @@ const getTrip = Err(async (req, res) => {
     const { search, skip, limit } = req.query;
 
 
-    const todayDate = new Date().toLocaleDateString();
-    console.log("je ha ", todayDate)
-
-    2 / 12 / 2026
-    const [date, month, year] = todayDate.split("/");
-
-
-
     const query = {};
 
     if (search) {
@@ -284,11 +276,14 @@ const getTrip = Err(async (req, res) => {
 
         ]
     } else {
-        const MatchingDate = `${year}-${month}-${date}`
-        query.date = {
-            $eq: MatchingDate
-        }
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, "0");
+        const date = String(now.getDate()).padStart(2, "0");
+        const matchingDate = `${year}-${month}-${date}`;
+        query.date = matchingDate;
     }
+
 
     const total = await tripmodel.countDocuments(query)
     const gettingAllTrips = await tripmodel.find(query, {
