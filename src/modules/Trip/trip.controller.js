@@ -179,6 +179,11 @@ const addTrip = Err(async (req, res) => {
     if (!date || !rps || !driverName || !vehicleNumber || !route || !dispatchTime || !givenHour || !givenMinutes) return res.status(400).json({ message: "All fields are mandatory" })
 
 
+    const existingRps = await tripmodel.findOne({ rps });
+
+    if (existingRps) return res.status(400).json({ message: "rps is already exist " })
+
+
     // const verifyDate = checkingDate(dispatchTime, inTime);
 
     // if (!verifyDate) return res.status(400).json({ message: "Invalid dispatchTime or inTime Date" });
@@ -247,37 +252,6 @@ const addTrip = Err(async (req, res) => {
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const getTrip = Err(async (req, res) => {
     const { search, skip, limit } = req.query;
 
@@ -303,7 +277,26 @@ const getTrip = Err(async (req, res) => {
     }
 
     const total = await tripmodel.countDocuments(query)
-    const gettingAllTrips = await tripmodel.find(query).sort({ _id: -1 }).skip(skip).limit(limit);
+    const gettingAllTrips = await tripmodel.find(query, {
+        date: 1,
+        rps: 1,
+        driverName: 1,
+        vehicleNumber: 1,
+        route: 1,
+        dispatchTime: 1,
+        inTime: 1,
+        givenHour: 1,
+        givenMinutes: 1,
+        touchingPoint: 1,
+        unloadTime: 1,
+        loadTime: 1,
+        loadhour: 1,
+        loadminute: 1,
+        remark: 1,
+        closingStatus: 1,
+        "payroll.tripStatus": 1
+
+    }).sort({ _id: -1 }).skip(skip).limit(limit);
 
     if (gettingAllTrips.length === 0) return res.status(200).json({ message: "Fetched successfully", data: [] })
 
@@ -523,7 +516,37 @@ const bulkTrip = Err(async (req, res) => {
 
 const exportExcel = Err(async (req, res) => {
 
-    const allTrip = await tripmodel.find({}, { _id: false, __v: false, createdAt: false, updatedAt: false });
+    const { calender } = req.query
+
+
+
+    const query = {}
+
+
+    if (calender) {
+        const [year, monthNumber] = calender.split("-");
+
+        const startDate = `${year}-${monthNumber}-01`;
+
+        // Next month
+        const nextMonth = new Date(
+            Number(year),
+            Number(monthNumber),
+            1
+        );
+        const endDate =
+            `${nextMonth.getFullYear()}-${String(
+                nextMonth.getMonth() + 1
+            ).padStart(2, "0")}-01`;
+
+        query.date = {
+            $gte: startDate,
+            $lt: endDate
+        }
+    }
+
+
+    const allTrip = await tripmodel.find(query, { _id: false, __v: false, createdAt: false, updatedAt: false });
 
     try {
         const workbook = new ExcelJS.Workbook();
