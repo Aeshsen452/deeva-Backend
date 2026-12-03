@@ -253,7 +253,7 @@ const addTrip = Err(async (req, res) => {
 
 
 const getTrip = Err(async (req, res) => {
-    const { search, skip, limit } = req.query;
+    const { search, skip, limit, calender } = req.query;
 
 
     const query = {};
@@ -275,7 +275,10 @@ const getTrip = Err(async (req, res) => {
 
 
         ]
-    } else {
+    } else if (calender) {
+        query.date = calender
+    }
+    else {
         const now = new Date();
         const year = now.getFullYear();
         const month = String(now.getMonth() + 1).padStart(2, "0");
