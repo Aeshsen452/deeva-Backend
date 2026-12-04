@@ -12,9 +12,15 @@ const tripSchema = new Schema({
         type: String,
         unique: true,
         trim: true,
-        required: [true, "rps number is required"],
-        minlength: [6, "invalid rps number"],
+        required: [function () {
+            const val = (this.route || "").trim().toLowerCase();
+            return val !== "under maintenance" && val !== "under maintince";
+        },
+            "route is required"],
+
         index: true
+
+
     },
     driverName: {
         type: String,
@@ -32,20 +38,35 @@ const tripSchema = new Schema({
         required: [true, "route is required"],
         trim: true
     },
+
     dispatchTime: {
         type: String,
-        required: [true, "dispatch time is required"]
+        required: [function () {
+            const val = (this.route || "").trim().toLowerCase();
+            return val !== "under maintenance" && val !== "under maintince";
+        },
+            "Dispatch Time is required"],
+
+
     },
     inTime: {
         type: String,
     },
     givenHour: {
         type: String,
-        required: [true, "given hour is required"],
+        required: [function () {
+            const val = (this.route || "").trim().toLowerCase();
+            return val !== "under maintenance" && val !== "under maintince";
+        },
+            "Dispatch Time is required"],
     },
     givenMinutes: {
         type: String,
-        required: [true, "given minutes is required"],
+        required: [function () {
+            const val = (this.route || "").trim().toLowerCase();
+            return val !== "under maintenance" && val !== "under maintince";
+        },
+            "Dispatch Time is required"],
     },
 
 
@@ -97,7 +118,7 @@ const tripSchema = new Schema({
 
         tripStatus: {
             type: String,
-            enum: ["Early", "OnTime", "Late"],
+            enum: ["Early", "OnTime", "Late", "under-maintainence"],
             default: "Late"
         },
         tripTimeTaken: {
@@ -129,7 +150,6 @@ const tripSchema = new Schema({
     },
     DieselUsed: {
         type: String,
-        required: true,
         default: "0"
     },
     closingStatus: {
@@ -143,3 +163,8 @@ const tripSchema = new Schema({
 const tripmodel = model("trip", tripSchema);
 
 module.exports = tripmodel
+
+
+
+
+

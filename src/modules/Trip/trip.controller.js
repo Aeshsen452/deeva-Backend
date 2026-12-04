@@ -140,6 +140,54 @@ const checkDateTimeFormat = (date) => {
 }
 
 
+// if vehicle is on maintaince 
+
+const Maintaince_Fn = (date, driverName, vehicleNumber, route, RouteData, remark, diesel) => {
+
+    return {
+        date,
+        rps: "",
+        driverName,
+        vehicleNumber,
+        route,
+        dispatchTime: "",
+        inTime: "",
+        givenHour: "",
+        givenMinutes: "",
+        touchingPoint: "",
+        unloadTime: "",
+        loadTime: "",
+        loadhour: "",
+        loadminute: "",
+        remark: remark || "",
+        refundedamount: "",
+        loadStatus: "Late",
+        loadedTimeTaken: "",
+        loadedTimeDifference: "",
+        payroll: {
+            incentive: 0,
+            penalty: 0,
+            tripStatus: "under-maintainence",
+            tripTimeTaken: "",
+            tripTimeDifference: "",
+            tripSalary: RouteData.salary,
+            TotalSalary: RouteData.salary,
+            TripLateCharge: 0,
+            TripIncentiveAmount: 0
+        },
+        DieselUsed: diesel || 0,
+        closingStatus: "complete"
+
+    }
+}
+
+
+
+
+
+
+
+
 // rest apis 
 
 // -------------------------------------------------------------
@@ -148,14 +196,7 @@ const checkDateTimeFormat = (date) => {
 
 
 
-
-
-
-
-
-
 const addTrip = Err(async (req, res) => {
-
 
     const {
         date,
@@ -173,23 +214,19 @@ const addTrip = Err(async (req, res) => {
         loadhour,
         loadminute,
         refundedamount,
+        diesel, remark
     } = req.body;
 
-
-    if (!date || !rps || !driverName || !vehicleNumber || !route || !dispatchTime || !givenHour || !givenMinutes) return res.status(400).json({ message: "All fields are mandatory" })
-
-
-    const existingRps = await tripmodel.findOne({ rps });
-
-    if (existingRps) return res.status(400).json({ message: "rps is already exist " })
+    if (!date || !driverName || !vehicleNumber || !route) return res.status(400).json({ message: "All fields are mandatory" })
 
 
-    // const verifyDate = checkingDate(dispatchTime, inTime);
+    if (rps) {
+        const existingRps = await tripmodel.findOne({ rps });
+        if (existingRps) return res.status(400).json({ message: "rps is already exist " })
 
-    // if (!verifyDate) return res.status(400).json({ message: "Invalid dispatchTime or inTime Date" });
+        if (!rps || !dispatchTime || !givenHour || !givenMinutes) return res.status(400).json({ message: "All fields are mandatory" })
 
-    // calculating TimeDifference in hours and minute
-
+    }
 
     if (touchingPoint && unloadTime && loadTime) {
 
@@ -212,12 +249,9 @@ const addTrip = Err(async (req, res) => {
 
     }
 
-    const BulkObj = { ...req.body }
-
-
     const RouteData = await routemodel.findOne({ route }, { incentive: true, salary: true, latecharge: true, diesel: true })
-    BulkObj.DieselUsed = RouteData.diesel
 
+    const BulkObj = rps ? { ...req.body, DieselUsed: RouteData.diesel } : Maintaince_Fn(date, driverName, vehicleNumber, route, RouteData, remark, diesel)
 
 
     if (inTime) {
@@ -226,7 +260,6 @@ const addTrip = Err(async (req, res) => {
         BulkObj.payroll = payroll
         BulkObj.closingStatus = "complete"
     }
-
 
 
     if (touchingPoint && unloadTime && loadTime) {
@@ -243,8 +276,7 @@ const addTrip = Err(async (req, res) => {
 
     }
 
-    const addingTrip = new tripmodel(BulkObj);
-    await addingTrip.save();
+    await tripmodel.create(BulkObj);
 
     res.status(200).json({ message: "Trip added successfully" })
 
@@ -268,6 +300,12 @@ const getTrip = Err(async (req, res) => {
             },
             {
                 driverName: {
+                    $regex: search,
+                    $options: "i"
+                }
+            },
+            {
+                vehicleNumber: {
                     $regex: search,
                     $options: "i"
                 }
@@ -350,7 +388,10 @@ const updateData = Err(async (req, res) => {
 
     } = req.body;
 
+
     if (!_id) return res.status(400).json({ message: "bad request" });
+
+
 
     if (touchingPoint && unloadTime && loadTime) {
 
@@ -376,8 +417,6 @@ const updateData = Err(async (req, res) => {
 
     const RouteData = await routemodel.findOne({ route }, { incentive: true, salary: true, latecharge: true, diesel: true })
 
-
-
     const BulkObj = { ...req.body };
 
     if (inTime) {
@@ -386,8 +425,6 @@ const updateData = Err(async (req, res) => {
         BulkObj.payroll = payroll
         BulkObj.closingStatus = "complete"
     }
-
-
 
     if (touchingPoint && unloadTime && loadTime) {
         const verifyTouchingDates = checkingDate(unloadTime, loadTime);
@@ -536,25 +573,7 @@ const exportExcel = Err(async (req, res) => {
 
 
     if (calender) {
-        const [year, monthNumber] = calender.split("-");
-
-        const startDate = `${year}-${monthNumber}-01`;
-
-        // Next month
-        const nextMonth = new Date(
-            Number(year),
-            Number(monthNumber),
-            1
-        );
-        const endDate =
-            `${nextMonth.getFullYear()}-${String(
-                nextMonth.getMonth() + 1
-            ).padStart(2, "0")}-01`;
-
-        query.date = {
-            $gte: startDate,
-            $lt: endDate
-        }
+        query.date = calender
     }
 
 
@@ -649,3 +668,7 @@ const exportExcel = Err(async (req, res) => {
 
 
 module.exports = { addTrip, getTrip, deleteTrip, updateData, bulkTrip, exportExcel }
+
+
+
+
