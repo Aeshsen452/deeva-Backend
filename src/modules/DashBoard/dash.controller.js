@@ -17,25 +17,11 @@ const GetDriverData = Err(async (req, res) => {
     }
 
     if (calender) {
-        const [year, monthNumber] = calender.split("-");
 
-        const startDate = `${year}-${monthNumber}-01`;
+        const dates = calender.split(",");
+        query.date = { $in: dates }
 
-        // Next month
-        const nextMonth = new Date(
-            Number(year),
-            Number(monthNumber),
-            1
-        );
-        const endDate =
-            `${nextMonth.getFullYear()}-${String(
-                nextMonth.getMonth() + 1
-            ).padStart(2, "0")}-01`;
 
-        query.date = {
-            $gte: startDate,
-            $lt: endDate
-        }
     }
 
     if (driver) {
@@ -217,31 +203,13 @@ const GetAllDriver = Err(async (req, res) => {
 
 const GetDriverReports = Err(async (req, res) => {
 
-    console.log()
-
     const query = {}
     const { calender } = req.query;
 
     if (calender) {
-        const [year, monthNumber] = calender.split("-");
+        const dates = calender.split(",");
+        query.date = { $in: dates }
 
-        const startDate = `${year}-${monthNumber}-01`;
-
-        // Next month
-        const nextMonth = new Date(
-            Number(year),
-            Number(monthNumber),
-            1
-        );
-        const endDate =
-            `${nextMonth.getFullYear()}-${String(
-                nextMonth.getMonth() + 1
-            ).padStart(2, "0")}-01`;
-
-        query.date = {
-            $gte: startDate,
-            $lt: endDate
-        }
     }
 
     const DriverData = await tripmodel.aggregate([

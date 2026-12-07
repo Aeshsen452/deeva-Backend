@@ -313,8 +313,11 @@ const getTrip = Err(async (req, res) => {
 
 
         ]
+
+
     } else if (calender) {
-        query.date = calender
+        const searchingDates = calender.split(",");
+        query.date = { $in: searchingDates }
     }
     else {
         const now = new Date();
@@ -328,23 +331,24 @@ const getTrip = Err(async (req, res) => {
 
     const total = await tripmodel.countDocuments(query)
     const gettingAllTrips = await tripmodel.find(query, {
-        date: 1,
-        rps: 1,
-        driverName: 1,
-        vehicleNumber: 1,
-        route: 1,
-        dispatchTime: 1,
-        inTime: 1,
-        givenHour: 1,
-        givenMinutes: 1,
-        touchingPoint: 1,
-        unloadTime: 1,
-        loadTime: 1,
-        loadhour: 1,
-        loadminute: 1,
-        remark: 1,
-        closingStatus: 1,
-        "payroll.tripStatus": 1
+        // date: 1,
+        // rps: 1,
+        // driverName: 1,
+        // vehicleNumber: 1,
+        // route: 1,
+        // dispatchTime: 1,
+        // inTime: 1,
+        // givenHour: 1,
+        // givenMinutes: 1,
+        // touchingPoint: 1,
+        // unloadTime: 1,
+        // loadTime: 1,
+        // loadhour: 1,
+        // loadminute: 1,
+        // remark: 1,
+        // closingStatus: 1,
+        // "payroll.tripStatus": 1
+
 
     }).sort({ _id: -1 }).skip(skip).limit(limit);
 
