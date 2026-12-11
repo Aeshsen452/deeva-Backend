@@ -22,7 +22,13 @@ app.use(
     credentials: true,
   })
 );
+
+app.get("/", async (req, res) => {
+  res.send(Origin_Url);
+})
 app.use("/api", endPoint);
+
+
 
 
 
