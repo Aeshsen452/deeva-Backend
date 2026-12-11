@@ -13,12 +13,13 @@ const tripSchema = new Schema({
         unique: true,
         trim: true,
         required: [function () {
-            const val = (this.route || "").trim().toLowerCase();
-            return val !== "under maintenance" && val !== "under maintince";
+            const val = (this.route);
+            return val !== "Under_Maintainence";
         },
             "route is required"],
 
-        index: true
+        index: true,
+        default: Date.now()
 
 
     },
@@ -42,8 +43,8 @@ const tripSchema = new Schema({
     dispatchTime: {
         type: String,
         required: [function () {
-            const val = (this.route || "").trim().toLowerCase();
-            return val !== "under maintenance" && val !== "under maintince";
+            const val = (this.route);
+            return val !== "Under_Maintainence";
         },
             "Dispatch Time is required"],
 
@@ -55,16 +56,16 @@ const tripSchema = new Schema({
     givenHour: {
         type: String,
         required: [function () {
-            const val = (this.route || "").trim().toLowerCase();
-            return val !== "under maintenance" && val !== "under maintince";
+            const val = (this.route);
+            return val !== "Under_Maintainence";
         },
             "Dispatch Time is required"],
     },
     givenMinutes: {
         type: String,
         required: [function () {
-            const val = (this.route || "").trim().toLowerCase();
-            return val !== "under maintenance" && val !== "under maintince";
+            const val = (this.route);
+            return val !== "Under_Maintainence";
         },
             "Dispatch Time is required"],
     },
@@ -118,7 +119,7 @@ const tripSchema = new Schema({
 
         tripStatus: {
             type: String,
-            enum: ["Early", "OnTime", "Late", "under-maintainence"],
+            enum: ["Early", "OnTime", "Late", "Under_Maintainence"],
             default: "Late"
         },
         tripTimeTaken: {
@@ -156,7 +157,9 @@ const tripSchema = new Schema({
         type: String,
         enum: ["complete", "incomplete"],
         default: "incomplete"
-    }
+    },
+
+
 
 })
 

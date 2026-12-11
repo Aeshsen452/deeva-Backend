@@ -4,6 +4,7 @@ const salarymodel = require("../SalarySummary/Salary.model.js");
 
 const createSummary = Err(async (req, res) => {
     const { calender, selectedDriver } = req.body;
+    console.log(calender);
     if (!selectedDriver || !calender) return res.status(400).json({ message: "DriverName or Month not Selected" });
     await salarymodel.create(req.body);
 

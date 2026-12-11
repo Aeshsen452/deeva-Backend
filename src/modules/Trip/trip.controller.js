@@ -146,7 +146,7 @@ const Maintaince_Fn = (date, driverName, vehicleNumber, route, RouteData, remark
 
     return {
         date,
-        rps: "",
+        rps: Date.now(),
         driverName,
         vehicleNumber,
         route,
@@ -167,7 +167,7 @@ const Maintaince_Fn = (date, driverName, vehicleNumber, route, RouteData, remark
         payroll: {
             incentive: 0,
             penalty: 0,
-            tripStatus: "under-maintainence",
+            tripStatus: "Under_Maintainence",
             tripTimeTaken: "",
             tripTimeDifference: "",
             tripSalary: RouteData.salary,
@@ -179,6 +179,17 @@ const Maintaince_Fn = (date, driverName, vehicleNumber, route, RouteData, remark
         closingStatus: "complete"
 
     }
+}
+
+const MatchTouchingPoint = (unloadTime, loadTime, refrenceUnloadTime, refrenceLoadTime) => {
+
+    console.log({
+        unloadTime, loadTime, refrenceUnloadTime, refrenceLoadTime
+    })
+
+    if (loadTime === refrenceLoadTime && unloadTime === refrenceUnloadTime) return false;
+
+    return true
 }
 
 
@@ -197,6 +208,7 @@ const Maintaince_Fn = (date, driverName, vehicleNumber, route, RouteData, remark
 
 
 const addTrip = Err(async (req, res) => {
+
 
     const {
         date,
@@ -244,14 +256,15 @@ const addTrip = Err(async (req, res) => {
             req.body.givenHour = formattedHour;
             req.body.givenMinutes = formattedMinute;
 
-
         }
 
     }
 
     const RouteData = await routemodel.findOne({ route }, { incentive: true, salary: true, latecharge: true, diesel: true })
 
-    const BulkObj = rps ? { ...req.body, DieselUsed: RouteData.diesel } : Maintaince_Fn(date, driverName, vehicleNumber, route, RouteData, remark, diesel)
+    const BulkObj = rps ? {
+        ...req.body, DieselUsed: RouteData.diesel,
+    } : Maintaince_Fn(date, driverName, vehicleNumber, route, RouteData, remark, diesel)
 
 
     if (inTime) {
@@ -329,6 +342,8 @@ const getTrip = Err(async (req, res) => {
     }
 
 
+
+
     const total = await tripmodel.countDocuments(query)
     const gettingAllTrips = await tripmodel.find(query, {
         // date: 1,
@@ -350,7 +365,7 @@ const getTrip = Err(async (req, res) => {
         // "payroll.tripStatus": 1
 
 
-    }).sort({ _id: -1 }).skip(skip).limit(limit);
+    }).sort({ date: -1 }).skip(skip).limit(limit);
 
     if (gettingAllTrips.length === 0) return res.status(200).json({ message: "Fetched successfully", data: [] })
 
@@ -395,13 +410,15 @@ const updateData = Err(async (req, res) => {
 
     if (!_id) return res.status(400).json({ message: "bad request" });
 
+    const data = await tripmodel.findById(_id);
 
 
     if (touchingPoint && unloadTime && loadTime) {
 
         const { Status: TouchingPointStatus, TimeDifference: TouchingPointTimeDifference } = Timefn(unloadTime, loadTime, loadhour, loadminute);
 
-        if (TouchingPointStatus === "Late") {
+
+        if (TouchingPointStatus === "Late" && (MatchTouchingPoint(unloadTime, loadTime, data.unloadTime, data.loadTime))) {
             const { formattedHour, formattedMinute } = addTimeToTime(
                 givenHour,
                 givenMinutes,
@@ -577,7 +594,9 @@ const exportExcel = Err(async (req, res) => {
 
 
     if (calender) {
-        query.date = calender
+        const searchingDates = calender.split(",");
+
+        query.date = { $in: searchingDates }
     }
 
 

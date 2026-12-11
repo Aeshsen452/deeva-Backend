@@ -9,13 +9,16 @@ const DbConnection = require("./src/config/db.config.js");
 const app = express();
 const port = process.env.Port;
 const endPoint = require("./src/routes/EndPoints.js");
+const Origin_Url = process.env.Origin_Url
 
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+
 app.use(
   cors({
-    origin: "https://dewas-truck.vercel.app",
+    origin: Origin_Url,
     credentials: true,
   })
 );
