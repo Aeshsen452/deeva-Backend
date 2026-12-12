@@ -18,8 +18,28 @@ const GetDriverData = Err(async (req, res) => {
 
     if (calender) {
 
-        const dates = calender.split(",");
-        query.date = { $in: dates }
+        // const dates = calender.split(",");
+        // query.date = { $in: dates }
+
+        const [year, monthNumber] = calender.split("-");
+
+        const startDate = `${year}-${monthNumber}-01`;
+
+        // Next month
+        const nextMonth = new Date(
+            Number(year),
+            Number(monthNumber),
+            1
+        );
+        const endDate =
+            `${nextMonth.getFullYear()}-${String(
+                nextMonth.getMonth() + 1
+            ).padStart(2, "0")}-01`;
+
+        query.date = {
+            $gte: startDate,
+            $lt: endDate
+        }
 
 
     }
@@ -207,8 +227,28 @@ const GetDriverReports = Err(async (req, res) => {
     const { calender } = req.query;
 
     if (calender) {
-        const dates = calender.split(",");
-        query.date = { $in: dates }
+        // const dates = calender.split(",");
+        // query.date = { $in: dates }
+
+        const [year, monthNumber] = calender.split("-");
+
+        const startDate = `${year}-${monthNumber}-01`;
+
+        // Next month
+        const nextMonth = new Date(
+            Number(year),
+            Number(monthNumber),
+            1
+        );
+        const endDate =
+            `${nextMonth.getFullYear()}-${String(
+                nextMonth.getMonth() + 1
+            ).padStart(2, "0")}-01`;
+
+        query.date = {
+            $gte: startDate,
+            $lt: endDate
+        }
 
     }
 
